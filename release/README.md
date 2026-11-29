@@ -2,7 +2,7 @@
 
 | 文件 | 说明 | SHA-256 |
 | --- | --- | --- |
-| `MarketMonitor-Setup.exe` | Windows 安装包（59.5 MB） | `77b4c051692ab2d533b031c9bb67fd2e2783bb711527e991a869b0d8a809ef6e` |
+| `MarketMonitor-Setup.exe` | Windows 安装包（59.5 MB） | `6b627a92efdabc4db54f58465113c61d214cb6c385ecea190a8c550984b71b96` |
 
 - 双击安装，选择目录（默认 `%LOCALAPPDATA%\Programs\MarketMonitor`）。
 - 首次启动会拉取全部行情历史，约 1 分钟。
