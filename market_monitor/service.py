@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 
-from . import config, gold, huijin, huijin_etf, industry_map, macro, manual, mlmodel, report, sectors, sources, sovereign_debt, us_sectors, valuation, watchlist
+from . import config, gold, huijin, huijin_etf, industry_map, macro, manual, mlmodel, report, sectors, sources, sovereign_debt, ths_flow, us_sectors, valuation, watchlist
 from .analysis import (
     COMPOSITE_DESC, COMPOSITE_KEY, COMPOSITE_LABEL, DEFAULT_WEIGHTS,
     METRICS, average_series, composite_series, money_flow, normalize_weights,
@@ -208,6 +208,15 @@ class MarketService:
             return huijin_etf.build(self.quote_map())
         except Exception as exc:
             return {"ok": False, "error": str(exc)[:160]}
+
+    def ths_flow(self, kind: str = "stock", order: str = "desc") -> dict:
+        """同花顺资金流榜（个股 / 行业）。"""
+        try:
+            if kind == "industry":
+                return ths_flow.industry_flow(order, 50)
+            return ths_flow.stock_flow(order, 50)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)[:160], "rows": []}
 
     def valuation_stock(self, code: str) -> dict:
         """个股估值卡：PE / PB / PS / PEG / ROE。"""

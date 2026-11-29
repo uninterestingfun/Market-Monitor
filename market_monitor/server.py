@@ -101,6 +101,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/valuation/indices":
             self._json(self.service.valuation_indices())
             return
+        if path == "/api/ths/flow":
+            kind = (query.get("type") or ["stock"])[0]
+            order = (query.get("order") or ["desc"])[0]
+            self._json(self.service.ths_flow(kind, order))
+            return
         if path == "/api/valuation":
             self._json(self.service.valuation_market())
             return

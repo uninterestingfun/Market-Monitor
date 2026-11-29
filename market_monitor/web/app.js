@@ -2219,6 +2219,111 @@
     $("#va-gs-sub").textContent = d.gs_current ? `当前 ${d.gs_current}` : "";
   }
 
+
+  /* ───────────────────────── 资金榜（同花顺） ───────────────────────── */
+  const fr = { order: "desc", bound: false, loading: false };
+
+  function initFlowRank() {
+    if (fr.bound) return;
+    fr.bound = true;
+    $("#fr-reload").addEventListener("click", () => loadFlowRank(true));
+    $("#fr-order").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-order]");
+      if (!b || b.dataset.order === fr.order) return;
+      fr.order = b.dataset.order;
+      $("#fr-order").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+      loadFlowRank(true);
+    });
+  }
+
+  function fmtYi(v, unit = "亿") {
+    if (v === null || v === undefined || !isFinite(v)) return "—";
+    const n = Number(v);
+    const abs = Math.abs(n);
+    let text;
+    if (unit === "亿") text = (n / 1e8).toFixed(2);
+    else text = n.toFixed(2);
+    return `${n > 0 ? "+" : ""}${text} 亿`;
+  }
+
+  function fmtAmt(v) {
+    if (v === null || v === undefined || !isFinite(v)) return "—";
+    const n = Number(v);
+    if (Math.abs(n) >= 1e8) return (n / 1e8).toFixed(2) + " 亿";
+    if (Math.abs(n) >= 1e4) return (n / 1e4).toFixed(0) + " 万";
+    return String(n);
+  }
+
+  async function loadFlowRank(force) {
+    if (fr.loading) return;
+    if (force === false) return;
+    fr.loading = true;
+    $("#fr-sub").textContent = "抓取中…";
+    try {
+      const [stock, ind] = await Promise.all([
+        fetch(`/api/ths/flow?type=stock&order=${fr.order}`, { cache: "no-store" }).then((r) => r.json()),
+        fetch(`/api/ths/flow?type=industry&order=${fr.order}`, { cache: "no-store" }).then((r) => r.json()),
+      ]);
+      renderThsStock(stock);
+      renderThsInd(ind);
+      $("#fr-sub").textContent = `更新于 ${stock.updated_at || ind.updated_at || "—"} · ${fr.order === "desc" ? "净流入榜首" : "净流出榜首"}`;
+    } catch (err) {
+      $("#fr-sub").textContent = "抓取失败：" + err.message;
+    } finally {
+      fr.loading = false;
+    }
+  }
+
+  function renderThsStock(d) {
+    const rows = d.rows || [];
+    $("#fr-stock-sub").textContent = `${rows.length} 只`;
+    if (!rows.length) {
+      $("#fr-stock").innerHTML = `<tr><td class="fr-empty">${d.error || "暂无数据"}</td></tr>`;
+      return;
+    }
+    const head = `<thead><tr><th>#</th><th>股票</th><th>最新价</th><th>涨跌幅</th><th>换手率</th><th>流入</th><th>流出</th><th>净额</th></tr></thead>`;
+    const body = rows.map((r) => {
+      const cls = r.net > 0 ? "up" : r.net < 0 ? "down" : "";
+      const pcls = r.pct > 0 ? "up" : r.pct < 0 ? "down" : "";
+      return `<tr data-code="${r.code}">
+        <td>${r.rank}</td>
+        <td>${r.name} <span class="muted">${r.code}</span></td>
+        <td>${r.price === null ? "—" : r.price}</td>
+        <td class="${pcls}">${r.pct === null ? "—" : (r.pct > 0 ? "+" : "") + r.pct.toFixed(2) + "%"}</td>
+        <td>${r.turnover === null ? "—" : r.turnover.toFixed(2) + "%"}</td>
+        <td>${fmtAmt(r.inflow)}</td>
+        <td>${fmtAmt(r.outflow)}</td>
+        <td class="${cls}"><b>${fmtAmt(r.net)}</b></td>
+      </tr>`;
+    }).join("");
+    $("#fr-stock").innerHTML = head + `<tbody>${body}</tbody>`;
+  }
+
+  function renderThsInd(d) {
+    const rows = (d.rows || []).slice(0, 30);
+    $("#fr-ind-sub").textContent = `${(d.rows || []).length} 个行业`;
+    if (!rows.length) {
+      $("#fr-ind").innerHTML = `<tr><td class="fr-empty">${d.error || "暂无数据"}</td></tr>`;
+      return;
+    }
+    const head = `<thead><tr><th>#</th><th>行业</th><th>涨跌幅</th><th>流入(亿)</th><th>流出(亿)</th><th>净额(亿)</th><th>家数</th><th>领涨股</th></tr></thead>`;
+    const body = rows.map((r) => {
+      const cls = r.net > 0 ? "up" : r.net < 0 ? "down" : "";
+      const pcls = r.pct > 0 ? "up" : r.pct < 0 ? "down" : "";
+      return `<tr>
+        <td>${r.rank}</td>
+        <td>${r.name}</td>
+        <td class="${pcls}">${r.pct === null ? "—" : (r.pct > 0 ? "+" : "") + r.pct.toFixed(2) + "%"}</td>
+        <td>${r.inflow === null ? "—" : r.inflow.toFixed(2)}</td>
+        <td>${r.outflow === null ? "—" : r.outflow.toFixed(2)}</td>
+        <td class="${cls}"><b>${r.net === null ? "—" : (r.net > 0 ? "+" : "") + r.net.toFixed(2)}</b></td>
+        <td>${r.companies || "—"}</td>
+        <td>${r.leader || "—"} <span class="muted">${r.leader_pct ? (r.leader_pct > 0 ? "+" : "") + r.leader_pct.toFixed(2) + "%" : ""}</span></td>
+      </tr>`;
+    }).join("");
+    $("#fr-ind").innerHTML = head + `<tbody>${body}</tbody>`;
+  }
+
   function switchView(name) {
     document.querySelectorAll("#view-tabs button").forEach((b) => {
       b.classList.toggle("active", b.dataset.view === name);
@@ -2267,10 +2372,12 @@
     $("#view-huijin").hidden = name !== "huijin";
     $("#view-watch").hidden = name !== "watch";
     $("#view-valuation").hidden = name !== "valuation";
+    $("#view-flowrank").hidden = name !== "flowrank";
     if (name === "report") { initReport(); loadReport(); }
     else if (name === "huijin") { initHuijin(); loadHuijin(); loadHuijinEtf(); }
     else if (name === "watch") { initWatch(); loadWatch(); }
     else if (name === "valuation") { initValuation(); loadValuation(); }
+    else if (name === "flowrank") { initFlowRank(); loadFlowRank(); }
   }
 
   /* ─────────────────────────── 行业热力图 ─────────────────────────── */
