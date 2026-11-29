@@ -336,9 +336,14 @@
           <span class="chip" id="fr-sub">加载中…</span>
         </div>
         <div class="fr-actions">
+          <div class="seg" id="fr-tabs">
+            <button data-tab="stock" class="active">个股</button>
+            <button data-tab="industry">行业</button>
+            <button data-tab="concept">概念</button>
+          </div>
           <div class="seg" id="fr-order">
-            <button data-order="desc" class="active">净流入榜</button>
-            <button data-order="asc">净流出榜</button>
+            <button data-order="desc" class="active">净流入</button>
+            <button data-order="asc">净流出</button>
           </div>
           <button class="btn ghost small" id="fr-reload">刷新</button>
         </div>
@@ -346,24 +351,16 @@
 
       <div class="panel fr-panel">
         <div class="panel-head">
-          <h3>个股资金流</h3>
-          <span class="chip" id="fr-stock-sub"></span>
+          <h3 id="fr-table-title">个股资金流</h3>
+          <span class="chip" id="fr-table-sub"></span>
         </div>
-        <div class="fr-table-wrap"><table class="fr-table" id="fr-stock"></table></div>
-      </div>
-
-      <div class="panel fr-panel">
-        <div class="panel-head">
-          <h3>行业资金流</h3>
-          <span class="chip" id="fr-ind-sub"></span>
-        </div>
-        <div class="fr-table-wrap"><table class="fr-table" id="fr-ind"></table></div>
+        <div class="fr-table-wrap"><table class="fr-table" id="fr-table"></table></div>
       </div>
 
       <div class="panel fr-note">
-        <p><b>数据来源</b>：同花顺数据中心「个股资金流 / 行业资金流」页面（<code>data.10jqka.com.cn/funds/</code>），抓取首屏表格，缓存 60 秒。</p>
+        <p><b>数据来源</b>：同花顺数据中心「个股 / 行业 / 概念资金流」页面（<code>data.10jqka.com.cn/funds/</code>），抓取静态首屏并翻页汇总，缓存 60 秒。</p>
         <p><b>口径</b>：同花顺按逐笔成交的主动性划分流入/流出，与程序里基于 OHLCV 的估算不同，两者不可直接相加比较。</p>
-        <p><b>限制</b>：分页接口需要 hexin-v 签名（返回 401），因此个股只取净额排序的前 50 名；行业通过静态翻页取全量后在本地排序。</p>
+        <p><b>限制</b>：分页 AJAX 接口需要 hexin-v 签名（返回 401），因此个股只取净额排序的前 50 名；行业与概念通过静态翻页取全量后在本地排序。同花顺没有「地域资金流」页面（404），故未收录。</p>
       </div>
     </section>
   </div>

@@ -212,8 +212,8 @@ class MarketService:
     def ths_flow(self, kind: str = "stock", order: str = "desc") -> dict:
         """同花顺资金流榜（个股 / 行业）。"""
         try:
-            if kind == "industry":
-                return ths_flow.industry_flow(order, 50)
+            if kind in ("industry", "concept"):
+                return ths_flow.group_flow(kind, order, 60 if kind == "concept" else 50)
             return ths_flow.stock_flow(order, 50)
         except Exception as exc:
             return {"ok": False, "error": str(exc)[:160], "rows": []}

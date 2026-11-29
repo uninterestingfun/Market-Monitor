@@ -125,18 +125,27 @@ def stock_flow(order: str = "desc", limit: int = 50) -> Dict[str, Any]:
     return payload
 
 
-def industry_flow(order: str = "desc", limit: int = 50) -> Dict[str, Any]:
-    """行业资金流榜（金额单位：亿元）。"""
+
+GROUP_PATHS = {
+    "industry": "hyzjl",
+    "concept": "gnzjl",
+}
+
+
+def group_flow(kind: str = "industry", order: str = "desc", limit: int = 60) -> Dict[str, Any]:
+    """行业 / 概念资金流（结构相同，仅路径不同）。"""
+    kind = kind if kind in GROUP_PATHS else "industry"
     order = "asc" if str(order).lower().startswith("a") else "desc"
-    key = f"ind|{order}"
+    key = f"{kind}|{order}"
     cached = _get(key, 60)
     if cached is not None:
         return cached
-    # 行业页默认净额降序，翻页可拿到全部行业；流出榜在本地排序
+
+    path = GROUP_PATHS[kind]
     rows: List[List[str]] = []
     try:
-        for page in (1, 2, 3):
-            url = f"{BASE}/hyzjl/" if page == 1 else f"{BASE}/hyzjl/page/{page}/"
+        for page in (1, 2, 3, 4):
+            url = f"{BASE}/{path}/" if page == 1 else f"{BASE}/{path}/page/{page}/"
             chunk = _table(_fetch(url))
             if len(chunk) <= 1:
                 break
@@ -145,6 +154,7 @@ def industry_flow(order: str = "desc", limit: int = 50) -> Dict[str, Any]:
                 break
     except Exception as exc:
         return {"ok": False, "error": f"抓取失败：{str(exc)[:80]}", "rows": []}
+
     parsed: List[Dict[str, Any]] = []
     for r in rows:
         if len(r) < 8 or not r[0].isdigit():
@@ -165,8 +175,21 @@ def industry_flow(order: str = "desc", limit: int = 50) -> Dict[str, Any]:
     out = parsed[:limit]
     for i, row in enumerate(out, 1):
         row["rank"] = i
-    payload = {"ok": bool(out), "order": order, "rows": out,
-               "source": "同花顺数据中心 · 行业资金流（亿元）", "updated_at": time.strftime("%H:%M:%S")}
+    label = "行业" if kind == "industry" else "概念"
+    payload = {"ok": bool(out), "kind": kind, "order": order, "rows": out,
+               "count": len(parsed), "label": label,
+               "source": f"同花顺数据中心 · {label}资金流（亿元）",
+               "updated_at": time.strftime("%H:%M:%S")}
     if out:
         _put(key, payload)
     return payload
+
+
+def industry_flow(order: str = "desc", limit: int = 50) -> Dict[str, Any]:
+    """行业资金流榜（金额单位：亿元）。"""
+    return group_flow("industry", order, limit)
+
+
+def concept_flow(order: str = "desc", limit: int = 60) -> Dict[str, Any]:
+    """概念资金流榜（金额单位：亿元）。"""
+    return group_flow("concept", order, limit)
